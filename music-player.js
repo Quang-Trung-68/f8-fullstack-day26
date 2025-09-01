@@ -4,7 +4,7 @@ const player = {
   timeToPrev: 2,
   playlist: document.querySelector(".playlist"),
   songTitle: document.querySelector(".song-title"),
-  songArtist:document.querySelector(".song-artist"),
+  songArtist: document.querySelector(".song-artist"),
   thumbSong: document.querySelector(".cd-thumb"),
   audio: document.querySelector("#audio"),
   playIcon: document.querySelector("#icon-play"),
@@ -120,7 +120,6 @@ const player = {
     });
 
     // Xu ly su kien next & prev song
-
     this.nextIcon.addEventListener("click", () =>
       this.changeIndexSong(this.NEXT)
     );
@@ -130,32 +129,38 @@ const player = {
       else this.audio.currentTime = 0;
     });
 
-    // Xu ly timeupdate
-    this.audio.addEventListener("timeupdate", () => {
-      const progressPercent = Math.round(
-        (this.audio.currentTime * 100) / this.audio.duration
+    // Xu ly khi audio load xong metadata
+    this.audio.addEventListener("loadedmetadata", () => {
+      this.progress.max = Math.floor(this.audio.duration);
+      this.totalTime.textContent = this.formatTime(
+        Math.floor(this.audio.duration)
       );
-      if (!progressPercent || this.isScrolling) return;
-      else {
-        this.progress.value = progressPercent;
-      }
-      this.currentTime.textContent = this.formatTime(Math.round(this.audio.currentTime));
-      this.totalTime.textContent = this.formatTime(Math.round(this.audio.duration));
     });
 
-    // Xu ly scroll progress percent
+    // Xu ly timeupdate
+    this.audio.addEventListener("timeupdate", () => {
+      if (!this.isScrolling) {
+        this.progress.value = Math.floor(this.audio.currentTime);
+      }
+      const percent = (this.progress.value / this.progress.max) * 100;
+      this.progress.style.setProperty("--progress", percent + "%");
+
+      this.currentTime.textContent = this.formatTime(
+        Math.floor(this.audio.currentTime)
+      );
+    });
+
+    // Xu ly scroll progress theo thời gian thực
     this.progress.addEventListener("mousedown", () => {
       this.isScrolling = true;
     });
 
     this.progress.addEventListener("mouseup", () => {
-      const nextDuration = (this.progress.value / 100) * this.audio.duration;
-      this.audio.currentTime = nextDuration;
+      this.audio.currentTime = this.progress.value;
       this.isScrolling = false;
     });
 
     // Xu ly khi end song
-
     this.audio.addEventListener("ended", () => {
       this.isRepeat ? this.audio.play() : this.changeIndexSong(this.NEXT);
     });
@@ -215,8 +220,8 @@ const player = {
       })
       .join("");
     this.playlist.innerHTML = html;
+    
     // Xu ly click song
-
     document.querySelectorAll(".song").forEach((songEl, index) => {
       songEl.addEventListener("click", () => {
         this.currentIndex = index;

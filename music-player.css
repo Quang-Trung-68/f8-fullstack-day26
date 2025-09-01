@@ -127,25 +127,47 @@ header h2 {
   width: 100%;
   -webkit-appearance: none;
   height: 6px;
+  border-radius: 3px;
   background: #d3d3d3;
   outline: none;
-  opacity: 0.7;
-  -webkit-transition: 0.2s;
-  transition: opacity 0.2s;
+  cursor: pointer;
+}
+
+.progress::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--primary-color) 0%, var(--primary-color) var(--progress, 0%), #d3d3d3 var(--progress, 0%), #d3d3d3 100%);
+}
+
+.progress::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--primary-color) 0%, var(--primary-color) var(--progress, 0%), #d3d3d3 var(--progress, 0%), #d3d3d3 100%);
 }
 
 .progress::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 12px;
-  height: 6px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: var(--primary-color);
+  cursor: pointer;
+  margin-top: -3px;
+}
+
+.progress::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
   background-color: var(--primary-color);
   cursor: pointer;
 }
 
+
 /* PLAYLIST */
 .playlist {
-  margin-top: 408px;
+  margin-top: 450px;
   padding: 12px;
 }
 
