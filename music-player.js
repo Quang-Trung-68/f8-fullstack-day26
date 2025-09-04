@@ -17,6 +17,10 @@ const player = {
   shuffleIcon: document.querySelector(".btn-random"),
   songList: document.querySelectorAll(".song"),
   cd: document.querySelector(".cd"),
+  volume: document.querySelector("#volume"),
+  volumeIcon: document.querySelector(".btn-volume"),
+  icons: document.querySelectorAll(".fas"),
+  btns: document.querySelectorAll(".btn"),
   // Mảng chứa các bài hát
   songs: [
     {
@@ -55,8 +59,8 @@ const player = {
       pathThumb: "./musics/thumbs/image5.png",
     },
   ],
-  playedSongs: new Set(),
-  currentIndex: 0,
+  historySong: [],
+  currentIndex: Number(localStorage.getItem("currentIndex")) | 0,
   isScrolling: false,
   isRepeat: localStorage.getItem("isRepeat") === "true",
   isShuffle: localStorage.getItem("isShuffle") === "true",
@@ -70,22 +74,41 @@ const player = {
     this.audio.src = currentSong.path;
     this.thumbSong.style.backgroundImage = `url("${currentSong.pathThumb}")`;
   },
-  getRandomSong() {
-    if (this.playedSongs.size === this.songs.length) {
-      this.playedSongs.clear();
+  addToHistory(index) {
+    // Nếu đã phát hết tất cả bài thì reset
+    if (this.historySong.length === this.songs.length) {
+      this.historySong = [];
     }
+
+    // Thêm index nếu chưa có trong history
+    if (!this.historySong.includes(index)) {
+      this.historySong.push(index);
+    }
+  },
+  getRandomSong() {
+    // Nếu đã phát hết tất cả bài thì reset
+    if (this.historySong.length === this.songs.length) {
+      this.historySong = [];
+    }
+
     let index;
     do {
       index = Math.floor(Math.random() * this.songs.length);
-    } while (this.playedSongs.has(index));
-    this.playedSongs.add(index);
+    } while (this.historySong.includes(index));
+
     return index;
   },
   changeIndexSong(step) {
-    if (!this.isShuffle)
+    if (!this.isShuffle) {
       this.currentIndex =
         (this.currentIndex + step + this.songs.length) % this.songs.length;
-    else this.currentIndex = this.getRandomSong();
+    } else {
+      this.currentIndex = this.getRandomSong();
+    }
+
+    // Bất kể shuffle hay không thì đều lưu vào history
+    this.addToHistory(this.currentIndex);
+    localStorage.setItem("currentIndex", this.currentIndex);
     this.loadCurrentSong();
     this.render();
     this.audio.play();
@@ -128,6 +151,18 @@ const player = {
         this.changeIndexSong(this.PREV);
       else this.audio.currentTime = 0;
     });
+    document.addEventListener("keydown", (e) => {
+      if (e.code === "Space") {
+        if (this.audio.paused) this.audio.play();
+        else this.audio.pause();
+      }
+      if(e.code==="ArrowRight"){
+        this.changeIndexSong(this.NEXT);
+      }
+      if(e.code==="ArrowLeft"){
+        this.changeIndexSong(this.PREV);
+      }
+    });
 
     // Xu ly khi audio load xong metadata
     this.audio.addEventListener("loadedmetadata", () => {
@@ -141,13 +176,24 @@ const player = {
     this.audio.addEventListener("timeupdate", () => {
       if (!this.isScrolling) {
         this.progress.value = Math.floor(this.audio.currentTime);
+        this.currentTime.textContent = this.formatTime(
+          Math.floor(this.audio.currentTime)
+        );
+        const percent = (this.progress.value / this.progress.max) * 100;
+        this.progress.style.setProperty("--progress", percent + "%");
       }
-      const percent = (this.progress.value / this.progress.max) * 100;
-      this.progress.style.setProperty("--progress", percent + "%");
+    });
 
-      this.currentTime.textContent = this.formatTime(
-        Math.floor(this.audio.currentTime)
-      );
+    // Xu ly volume
+    this.volume.addEventListener("input", () => {
+      this.audio.volume = this.volume.value;
+      this.volume.style.setProperty("--volume", this.volume.value * 100 + "%");
+    });
+
+    this.volumeIcon.addEventListener("click", (e) => {
+      e.stopPropagation();
+      this.volume.classList.toggle("active");
+      this.volumeIcon.classList.toggle("active");
     });
 
     // Xu ly scroll progress theo thời gian thực
@@ -158,6 +204,14 @@ const player = {
     this.progress.addEventListener("mouseup", () => {
       this.audio.currentTime = this.progress.value;
       this.isScrolling = false;
+    });
+
+    this.progress.addEventListener("input", () => {
+      this.currentTime.textContent = this.formatTime(
+        Math.floor(this.progress.value)
+      );
+      const percent = (this.progress.value / this.progress.max) * 100;
+      this.progress.style.setProperty("--progress", percent + "%");
     });
 
     // Xu ly khi end song
@@ -193,6 +247,35 @@ const player = {
       this.cd.style.animationPlayState = "paused";
     });
 
+    // Xu ly volume
+
+    // Xử lý click ra ngoài để tắt volume
+    document.addEventListener("click", (e) => {
+      if (
+        !this.volume.contains(e.target) &&
+        !this.volumeIcon.contains(e.target)
+      ) {
+        this.volume.classList.remove("active");
+        this.volumeIcon.classList.remove("active");
+      }
+    });
+
+    // Xu ly btns & icons
+    this.icons.forEach((icon) => {
+      icon.addEventListener("click", () => {
+        icon.classList.add("clicked");
+        setTimeout(() => {
+          icon.classList.remove("clicked");
+        }, 300);
+      });
+    });
+
+    this.btns.forEach((btn) => {
+      btn.addEventListener("mouseover", () => {
+        btn.style.cursor = "pointer";
+      });
+    });
+
     // Xy lu time tren progress
     // Render danh sách songs
     this.render();
@@ -220,7 +303,8 @@ const player = {
       })
       .join("");
     this.playlist.innerHTML = html;
-    
+    this.volume.style.setProperty("--volume", this.volume.value * 100 + "%");
+
     // Xu ly click song
     document.querySelectorAll(".song").forEach((songEl, index) => {
       songEl.addEventListener("click", () => {
